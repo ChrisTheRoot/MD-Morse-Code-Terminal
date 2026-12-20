@@ -1,0 +1,16 @@
+out/
+src/boot/
+out/
+*.bin
+*.gen
+*.rom
+*.o
+*.elf
+*.lst
+*.asm
+*.s
+*.map
+*.d
+*.h.gch
+.DS_Store
+Thumbs.db

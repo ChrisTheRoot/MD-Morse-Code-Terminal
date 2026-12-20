@@ -1,0 +1,20 @@
+{
+    "configurations": [
+        {
+            "name": "sgdk",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${env:GDK}/inc",
+                "${env:GDK}/res"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE"
+            ],
+            "cStandard": "c11",
+            "intelliSenseMode": "gcc-x64"
+        }
+    ],
+    "version": 4
+}

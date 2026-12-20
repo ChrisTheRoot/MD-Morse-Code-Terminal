@@ -1,0 +1,67 @@
+#include <genesis.h> // żeby polecenia do Mega Drive'a działały
+
+int main(bool hard) // funkcja główna
+{
+    // Syntax: VDP_drawText("tekst", x, y);
+    VDP_drawText("Mega Drive PC System", 1, 1); // pisanie czystego tekstu do procesora graficznego VDP
+    VDP_drawText("65536 bytes of memory", 1, 2); // pisanie czystego tekstu do procesora graficznego VDP
+    VDP_drawText("Ready", 1, 3); // pisanie czystego tekstu do procesora graficznego VDP
+    VDP_drawText(">_", 1, 4); // pisanie czystego tekstu do procesora graficznego VDP
+
+    u16 timer = 0; // Zadeklarowanie zmiennej timer w formacie liczby 16-bitowej niepodpisanej i ustawienie jej na 0
+    u16 line = 3; // Zadeklarowanie zmiennej, która będzie funkcjonować jako kolumna (x) dla wpisywanych liter (B i C) oraz cofania (LEFT)
+    u16 prevJoy = 0; // Zadeklarowanie zmiennej do sprawdzania przycisków wciśniętych w poprzedniej klatce
+    while (1) // Główna pętla programu
+    {
+        u16 joy = JOY_readJoypad(JOY_1); // Zadeklarowanie zmiennej która będzie przechowywać sygnały z kontrolera
+        u16 pressed = joy & ~prevJoy; // Wykrycie przycisków wciśniętych dopiero w tej klatce (żeby trzymanie nie powtarzało akcji)
+        
+        if (pressed & BUTTON_B) // Jeśli wciśnięty jest przycisk B w trybie bez burst
+        {
+            VDP_drawText("B", line, 4); // Narysuj literkę B obok poprzedniej literki
+            line++; // Zwiększ zmienną 'line' o jeden punkt
+        }
+
+        if (pressed & BUTTON_C) // Jeśli wciśnięty jest przycisk C w trybie bez burst
+        {
+            VDP_drawText("C", line, 4); // Narysuj literkę C obok poprzedniej literki
+            line++; // Zwiększ zmienną 'line' o jeden punkt
+        }
+        
+        if (pressed & BUTTON_LEFT) // Przycisk dpad lewo zamaskowany jako Backspace
+        {
+            if (line > 3) // Nie cofaj przed kursorem
+            {
+                line--; // Zmniejsz zmienną 'line' o jeden punkt
+                VDP_drawText(" ", line, 4); // Nadpisz znak spacją
+            }
+        }
+
+        if (joy & BUTTON_A) // Jeśli wciśnięty jest przycisk A w trybie burst
+        {
+            VDP_drawText(">_", 1, 4); // Napisz wirtualny prompt z widocznym kursorem na czas wciśnięcia przycisku
+        }
+        else // W innym wypadku
+        {
+            timer++; // Zwiększenie zmiennej timer o jeden punkt, np. z 1 na 2 lub 6 na 7;
+            if (timer < 30) // Jeśli zmienna timer jest mniejsza niż 30
+            {
+                VDP_drawText(">_", 1, 4); // Napisz wirtualny prompt z widocznym kursorem 
+            }
+            else // W przeciwnym razie
+            {
+                VDP_drawText("> ", 1, 4); // Napisz wirtualny prompt z ukrytym kursorem
+            }
+
+            if (timer >= 60) // Jeśli zmienna timer jest większa lub równa niż 60
+            {
+                timer = 0; // Ustaw zmienną timer na 0 (tj. zresetuj ją)
+            }
+        }
+
+        SYS_doVBlankProcess(); // Poczekaj na to aż klatka się narysuje (vblank) i wyślij zmiany wzgl. poprz. klatki do VDP
+        prevJoy = joy; // Zapisz obecny stan przyciskow jako poprzedni dla następnej klatki
+    }
+
+    return 0; // Zwróć 0 jako kod zakończenia programu
+}
