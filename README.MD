@@ -1,3 +1,3 @@
-# My Awesome Game
+# Mega Drive Terminal Simulator
 
-This is My Awesome 16 Bit Cartridge game for mega Drive
+A basic project that is supposed to simulate a terminal on a Mega Drive
