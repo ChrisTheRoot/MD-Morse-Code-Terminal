@@ -1,5 +1,6 @@
 #include <genesis.h> // żeby polecenia do Mega Drive'a działały
 
+
 int main(bool hard) // funkcja główna
 {
     // Syntax: VDP_drawText("tekst", x, y);
@@ -11,55 +12,125 @@ int main(bool hard) // funkcja główna
     u16 timer = 0; // Zadeklarowanie zmiennej timer w formacie liczby 16-bitowej niepodpisanej i ustawienie jej na 0
     u16 line = 2; // Zadeklarowanie zmiennej, która będzie funkcjonować jako kolumna (x) dla wpisywanych liter (B i C) oraz cofania (LEFT)
     u16 prevLine = 2; // Zapamiętuje starą pozycję kursora
+    u16 row = 4; // Aktualny wiersz promptu (Enter... przepraszam, START przesuwa w dół!)
     u16 prevJoy = 0; // Zadeklarowanie zmiennej do sprawdzania przycisków wciśniętych w poprzedniej klatce
+    #define MAX_MORSE 37 // Kolumny 2-38 (ignoruje nadmiar poza ekranem H40)
+    char morseBuf[MAX_MORSE + 1] = {0};
+    u16 morseLen = 0; // Zmienna przechowująca długość kodu Morse'a
+    u16 waitTimer = 0; // ~0.75 sekund w NTSC (45 klatek); w PAL użyj 38
     while (1) // Główna pętla programu
     {
         u16 joy = JOY_readJoypad(JOY_1); // Zadeklarowanie zmiennej która będzie przechowywać sygnały z kontrolera
         u16 pressed = joy & ~prevJoy; // Wykrycie przycisków wciśniętych dopiero w tej klatce (żeby trzymanie nie powtarzało akcji)
-        
+        if (pressed & BUTTON_A)
+        {
+            waitTimer = 45; // Start 750 milisekundowe oczekiwanie
+        }
+
+        if (waitTimer > 0)
+        {
+            waitTimer--;
+            VDP_drawText("WAIT", 35, 0);
+        }
+        else
+        {
+            VDP_drawText("    ", 35, 0);
+        }
+
+        if (pressed & BUTTON_START) // Symulacja Enter + wypisanie bufora
+        {
+            VDP_drawText(" ", line, row);
+
+            if (morseLen > 0)
+            {
+                u16 echoRow = row + 1;
+                if (echoRow <= 26)
+                {
+                    VDP_drawText(morseBuf, 2, echoRow);
+                }
+                row = echoRow + 1;
+            }
+            else
+            {
+                row++;
+            }
+
+            if (row > 26)
+            {
+                VDP_clearPlane(BG_A, TRUE);
+                VDP_drawText("Mega Drive PC System", 1, 1);
+                VDP_drawText("65536 bytes of memory", 1, 2);
+                VDP_drawText("Ready.", 1, 3);
+                row = 4;
+            }
+
+            morseLen = 0;
+            morseBuf[0] = '\0';
+            line = 2;
+            prevLine = 2;
+            timer = 0;
+            VDP_drawText(">", 1, row);
+        }
+
+
         if (pressed & BUTTON_B) // Jeśli wciśnięty jest przycisk B w trybie bez burst
         {
-            VDP_drawText("B", line, 4); // Narysuj literkę B obok poprzedniej literki
-            line++; // Zwiększ zmienną 'line' o jeden punkt
+            if (morseLen < MAX_MORSE && line < 39)
+            {
+                morseBuf[morseLen++] = '.';
+                morseBuf[morseLen] = '\0';
+                VDP_drawText(".", line, row); // Narysuj znak kropki obok poprzedniego znaku
+                line++; // Zwiększ zmienną 'line' o jeden punkt
+            }
         }
 
         if (pressed & BUTTON_C) // Jeśli wciśnięty jest przycisk C w trybie bez burst
         {
-            VDP_drawText("C", line, 4); // Narysuj literkę C obok poprzedniej literki
-            line++; // Zwiększ zmienną 'line' o jeden punkt
+            if (morseLen < MAX_MORSE && line < 39)
+            {
+                morseBuf[morseLen++] = '-';
+                morseBuf[morseLen] = '\0';
+                VDP_drawText("-", line, row); // Narysuj znak kreski obok poprzedniego znaku
+                line++; // Zwiększ zmienną 'line' o jeden punkt
+            }
         }
         
         if (pressed & BUTTON_LEFT) // Przycisk dpad lewo zamaskowany jako Backspace
         {
             if (line > 2) // Nie cofaj przed kursorem
             {
-                VDP_drawText(" ", line, 4);
+                VDP_drawText(" ", line, row);
                 line--; // Zmniejsz zmienną 'line' o jeden punkt
-                VDP_drawText(" ", line, 4); // Nadpisz znak spacją
+                VDP_drawText(" ", line, row); // Nadpisz znak spacją
+                if (morseLen > 0)
+                {
+                    morseLen--;
+                    morseBuf[morseLen] = '\0';
+                }
             }
         }
 
         if (line < prevLine) // Jeśli kursor przesunął się w poziomie
         {
-            VDP_drawText(" ", prevLine, 4); // Wyczyść stare miejsce kursora
+            VDP_drawText(" ", prevLine, row); // Wyczyść stare miejsce kursora
             prevLine = line; // Zaktualizuj zapamiętaną pozycję
             timer = 0; // Pokaż kursor od razu po ruchu
         }
 
         if (joy & BUTTON_A) // Jeśli wciśnięty jest przycisk A w trybie burst
         {
-            VDP_drawText("_", line, 4); // Wymuś widoczny kursor na pozycji line
+            VDP_drawText("_", line, row); // Wymuś widoczny kursor na pozycji line
         }
         else // W innym wypadku
         {
             timer++; // Zwiększenie zmiennej timer o jeden punkt, np. z 1 na 2 lub 6 na 7;
             if (timer < 30) // Jeśli zmienna timer jest mniejsza niż 30
             {
-                VDP_drawText("_", line, 4); // Napisz wirtualny prompt z widocznym kursorem 
+                VDP_drawText("_", line, row); // Napisz wirtualny prompt z widocznym kursorem 
             }
             else // W przeciwnym razie
             {
-                VDP_drawText(" ", line, 4); // Napisz wirtualny prompt z ukrytym kursorem
+                VDP_drawText(" ", line, row); // Napisz wirtualny prompt z ukrytym kursorem
             }
 
             if (timer >= 60) // Jeśli zmienna timer jest większa lub równa niż 60
