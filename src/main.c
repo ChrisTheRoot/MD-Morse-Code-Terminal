@@ -6,10 +6,11 @@ int main(bool hard) // funkcja główna
     VDP_drawText("Mega Drive PC System", 1, 1); // pisanie czystego tekstu do procesora graficznego VDP
     VDP_drawText("65536 bytes of memory", 1, 2); // pisanie czystego tekstu do procesora graficznego VDP
     VDP_drawText("Ready", 1, 3); // pisanie czystego tekstu do procesora graficznego VDP
-    VDP_drawText(">_", 1, 4); // pisanie czystego tekstu do procesora graficznego VDP
+    VDP_drawText(">", 1, 4); // pisanie czystego tekstu do procesora graficznego VDP
 
     u16 timer = 0; // Zadeklarowanie zmiennej timer w formacie liczby 16-bitowej niepodpisanej i ustawienie jej na 0
     u16 line = 3; // Zadeklarowanie zmiennej, która będzie funkcjonować jako kolumna (x) dla wpisywanych liter (B i C) oraz cofania (LEFT)
+    u16 prevLine = 3; // Zapamiętuje starą pozycję kursora
     u16 prevJoy = 0; // Zadeklarowanie zmiennej do sprawdzania przycisków wciśniętych w poprzedniej klatce
     while (1) // Główna pętla programu
     {
@@ -32,25 +33,33 @@ int main(bool hard) // funkcja główna
         {
             if (line > 3) // Nie cofaj przed kursorem
             {
+                VDP_drawText(" ", line, 4);
                 line--; // Zmniejsz zmienną 'line' o jeden punkt
                 VDP_drawText(" ", line, 4); // Nadpisz znak spacją
             }
         }
 
+        if (line != prevLine) // Jeśli kursor przesunął się w poziomie
+        {
+            VDP_drawText(" ", prevLine, 4); // Wyczyść stare miejsce kursora
+            prevLine = line; // Zaktualizuj zapamiętaną pozycję
+            timer = 0; // Pokaż kursor od razu po ruchu
+        }
+
         if (joy & BUTTON_A) // Jeśli wciśnięty jest przycisk A w trybie burst
         {
-            VDP_drawText(">_", 1, 4); // Napisz wirtualny prompt z widocznym kursorem na czas wciśnięcia przycisku
+            VDP_drawText("_", line, 4); // Wymuś widoczny kursor na pozycji line
         }
         else // W innym wypadku
         {
             timer++; // Zwiększenie zmiennej timer o jeden punkt, np. z 1 na 2 lub 6 na 7;
             if (timer < 30) // Jeśli zmienna timer jest mniejsza niż 30
             {
-                VDP_drawText(">_", 1, 4); // Napisz wirtualny prompt z widocznym kursorem 
+                VDP_drawText("_", 1, 4); // Napisz wirtualny prompt z widocznym kursorem 
             }
             else // W przeciwnym razie
             {
-                VDP_drawText("> ", 1, 4); // Napisz wirtualny prompt z ukrytym kursorem
+                VDP_drawText(" ", line, 4); // Napisz wirtualny prompt z ukrytym kursorem
             }
 
             if (timer >= 60) // Jeśli zmienna timer jest większa lub równa niż 60
