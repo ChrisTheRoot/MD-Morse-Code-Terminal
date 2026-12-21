@@ -100,6 +100,13 @@ int main(bool hard) // funkcja główna
                 VDP_drawText("Mega Drive PC System", 1, 1);
                 VDP_drawText("65536 bytes of memory", 1, 2);
                 VDP_drawText("Ready.", 1, 3);
+                if (isPal){
+                    VDP_drawText("PAL", 34, 0);
+                }
+                    else
+                {
+                    VDP_drawText("NTSC", 34, 0);
+                }
                 row = 4;
             }
             if (morseLen > 0)
