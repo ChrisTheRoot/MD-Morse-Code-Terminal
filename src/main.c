@@ -32,6 +32,8 @@ int main(bool hard) // funkcja główna
     u16 gapFrames   = isPal ? 5  : 6;
     u16 slashFrames = isPal ? 10 : 12;
     u16 blinkHalf   = isPal ? 25 : 30; // ~0.5s na stan kursora
+    u16 dotDiv = isPal ? 139:140;
+    u16 dashDiv = isPal ? 208:210;
 
     // Syntax: VDP_drawText("tekst", x, y);
     if (isPal){
@@ -203,13 +205,13 @@ int main(bool hard) // funkcja główna
                     char sym = playBuf[playIndex];
                     if (sym == '.')
                     {
-                        psgToneOn(0, 140, 2);
+                        psgToneOn(0, dotDiv, 2);
                         playTimer = dotFrames;   // ~0.10s (NTSC)
                         playGap = TRUE;
                     }
                     else if (sym == '-')
                     {
-                        psgToneOn(0, 210, 2);
+                        psgToneOn(0, dashDiv, 2);
                         playTimer = dashFrames;  // ~0.30s (NTSC)
                         playGap = TRUE;
                     }
