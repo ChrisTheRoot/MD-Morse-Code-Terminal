@@ -25,7 +25,22 @@ static void psgMute(u8 ch)
 
 int main(bool hard) // funkcja główna
 {
+    // Region check
+    bool isPal = SYS_isPAL();
+    u16 dotFrames   = isPal ? 5  : 6;
+    u16 dashFrames  = isPal ? 15 : 18;
+    u16 gapFrames   = isPal ? 5  : 6;
+    u16 slashFrames = isPal ? 10 : 12;
+    u16 blinkHalf   = isPal ? 25 : 30; // ~0.5s na stan kursora
+
     // Syntax: VDP_drawText("tekst", x, y);
+    if (isPal){
+        VDP_drawText("PAL", 34, 0);
+    }
+    else
+    {
+        VDP_drawText("NTSC", 34, 0);
+    }
     VDP_drawText("Mega Drive PC System", 1, 1); // pisanie czystego tekstu do procesora graficznego VDP
     VDP_drawText("65536 bytes of memory", 1, 2); // pisanie czystego tekstu do procesora graficznego VDP
     VDP_drawText("Ready.", 1, 3); // pisanie czystego tekstu do procesora graficznego VDP
@@ -160,7 +175,7 @@ int main(bool hard) // funkcja główna
         else // W innym wypadku
         {
             timer++; // Zwiększenie zmiennej timer o jeden punkt, np. z 1 na 2 lub 6 na 7;
-            if (timer < 30) // Jeśli zmienna timer jest mniejsza niż 30
+            if (timer < blinkHalf) // Jeśli zmienna timer jest mniejsza niż 30
             {
                 VDP_drawText("_", line, row); // Napisz wirtualny prompt z widocznym kursorem 
             }
@@ -169,7 +184,7 @@ int main(bool hard) // funkcja główna
                 VDP_drawText(" ", line, row); // Napisz wirtualny prompt z ukrytym kursorem
             }
 
-            if (timer >= 60) // Jeśli zmienna timer jest większa lub równa niż 60
+            if (timer >= blinkHalf*2) // Jeśli zmienna timer jest większa lub równa niż 60
             {
                 timer = 0; // Ustaw zmienną timer na 0 (tj. zresetuj ją)
             }
@@ -189,19 +204,19 @@ int main(bool hard) // funkcja główna
                     if (sym == '.')
                     {
                         psgToneOn(0, 140, 2);
-                        playTimer = 6;   // ~0.10s (NTSC)
+                        playTimer = dotFrames;   // ~0.10s (NTSC)
                         playGap = TRUE;
                     }
                     else if (sym == '-')
                     {
                         psgToneOn(0, 210, 2);
-                        playTimer = 18;  // ~0.30s (NTSC)
+                        playTimer = dashFrames;  // ~0.30s (NTSC)
                         playGap = TRUE;
                     }
                     else // '/' separator: krótka cisza
                     {
                         psgMute(0);
-                        playTimer = 12;
+                        playTimer = slashFrames;
                         playIndex++;
                         playGap = FALSE;
                     }
@@ -209,7 +224,7 @@ int main(bool hard) // funkcja główna
                 else
                 {
                     psgMute(0);
-                    playTimer = 6; // Przerwa między znakami
+                    playTimer = gapFrames; // Przerwa między znakami
                     playIndex++;
                     playGap = FALSE;
                 }
