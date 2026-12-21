@@ -1,5 +1,27 @@
 #include <genesis.h> // żeby polecenia do Mega Drive'a działały
 
+#define PSG_PORT_ADDR (*(volatile u8*)0xC00011)
+
+static void psgToneOn(u8 ch, u16 toneDivider, u8 volume)
+{
+    ch &= 3;
+    toneDivider &= 0x03FF;
+    volume &= 0x0F;
+
+    // Częstotliwość (10-bitowy dzielnik)
+    PSG_PORT_ADDR = (u8)(0x80 | (ch << 5) | (toneDivider & 0x0F));
+    PSG_PORT_ADDR = (u8)((toneDivider >> 4) & 0x3F);
+
+    // Głośność (0 = najgłośniej, 15 = cisza)
+    PSG_PORT_ADDR = (u8)(0x90 | (ch << 5) | volume);
+}
+
+static void psgMute(u8 ch)
+{
+    ch &= 3;
+    PSG_PORT_ADDR = (u8)(0x90 | (ch << 5) | 0x0F);
+}
+
 
 int main(bool hard) // funkcja główna
 {
@@ -17,6 +39,11 @@ int main(bool hard) // funkcja główna
     #define MAX_MORSE 37 // Kolumny 2-38 (ignoruje nadmiar poza ekranem H40)
     char morseBuf[MAX_MORSE + 1] = {0};
     u16 morseLen = 0; // Zmienna przechowująca długość kodu Morse'a
+    char playBuf[MAX_MORSE + 1] = {0};
+    u16 playIndex = 0;
+    u16 playLen = 0;
+    u16 playTimer = 0;
+    bool playGap = FALSE;
     while (1) // Główna pętla programu
     {
         u16 joy = JOY_readJoypad(JOY_1); // Zadeklarowanie zmiennej która będzie przechowywać sygnały z kontrolera
@@ -31,7 +58,6 @@ int main(bool hard) // funkcja główna
                 line++;
             }
         }
-
 
         if (pressed & BUTTON_START) // Symulacja Enter + wypisanie bufora
         {
@@ -58,6 +84,20 @@ int main(bool hard) // funkcja główna
                 VDP_drawText("65536 bytes of memory", 1, 2);
                 VDP_drawText("Ready.", 1, 3);
                 row = 4;
+            }
+            if (morseLen > 0)
+            {
+                u16 i = 0;
+                while (i < morseLen && i < MAX_MORSE)
+                {
+                    playBuf[i] = morseBuf[i];
+                    i++;
+                }
+                playBuf[i] = '\0';
+                playLen = i;
+                playIndex = 0;
+                playTimer = 1; // Start na następnej klatce
+                playGap = FALSE;
             }
 
             morseLen = 0;
@@ -132,6 +172,47 @@ int main(bool hard) // funkcja główna
             if (timer >= 60) // Jeśli zmienna timer jest większa lub równa niż 60
             {
                 timer = 0; // Ustaw zmienną timer na 0 (tj. zresetuj ją)
+            }
+        }
+        if (playIndex < playLen)
+        {
+            if (playTimer > 0)
+            {
+                playTimer--;
+            }
+
+            if (playTimer == 0)
+            {
+                if (!playGap)
+                {
+                    char sym = playBuf[playIndex];
+                    if (sym == '.')
+                    {
+                        psgToneOn(0, 140, 2);
+                        playTimer = 6;   // ~0.10s (NTSC)
+                        playGap = TRUE;
+                    }
+                    else if (sym == '-')
+                    {
+                        psgToneOn(0, 210, 2);
+                        playTimer = 18;  // ~0.30s (NTSC)
+                        playGap = TRUE;
+                    }
+                    else // '/' separator: krótka cisza
+                    {
+                        psgMute(0);
+                        playTimer = 12;
+                        playIndex++;
+                        playGap = FALSE;
+                    }
+                }
+                else
+                {
+                    psgMute(0);
+                    playTimer = 6; // Przerwa między znakami
+                    playIndex++;
+                    playGap = FALSE;
+                }
             }
         }
 
