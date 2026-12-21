@@ -22,9 +22,22 @@ int main(bool hard) // funkcja główna
     {
         u16 joy = JOY_readJoypad(JOY_1); // Zadeklarowanie zmiennej która będzie przechowywać sygnały z kontrolera
         u16 pressed = joy & ~prevJoy; // Wykrycie przycisków wciśniętych dopiero w tej klatce (żeby trzymanie nie powtarzało akcji)
-        if (pressed & BUTTON_A)
+        if (pressed & BUTTON_A) // Pauza 0.75s + separator między grupami Morse'a
         {
-            waitTimer = 45; // Start 750 milisekundowe oczekiwanie
+            if (waitTimer == 0)
+            {
+                if (morseLen > 0 && morseBuf[morseLen - 1] != ' ' && morseLen < MAX_MORSE && line < 39)
+                {
+                    morseBuf[morseLen++] = '/';
+                    morseBuf[morseLen] = '\0';
+                    VDP_drawText("/", line, row); // Rysowanie znaku 45 klatek przerwy(NTSC) w kodzie Morse'a
+                    line++;
+                }
+            }
+            else
+            {
+                waitTimer = 0;// START FROM HERE // Ponowne A w trakcie WAIT anuluje pauzę
+            }
         }
 
         if (waitTimer > 0)
